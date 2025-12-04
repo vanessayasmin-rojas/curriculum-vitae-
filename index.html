@@ -1,0 +1,423 @@
+ <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creador de CV Profesional - Todo en Uno</title>
+    <!-- Iconos para el diseño (Se requiere internet para verlos) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- CONFIGURACIÓN GENERAL Y VARIABLES --- */
+        :root {
+            --primary-color: #2c3e50; /* Color inicial */
+            --text-color: #333;
+            --bg-editor: #f4f4f9;
+            --sidebar-width: 400px;
+        }
+
+        * { box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #e9ecef;
+            display: flex;
+            height: 100vh;
+            overflow: hidden; /* Evita doble scroll */
+        }
+
+        /* --- COLUMNA IZQUIERDA: EDITOR --- */
+        .editor-panel {
+            width: var(--sidebar-width);
+            background: #fff;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #ccc;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .editor-panel h2 { color: var(--primary-color); text-align: center; margin-bottom: 20px; }
+        .section-title { color: #555; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-top: 25px; margin-bottom: 15px; font-weight: bold; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; color: #666; }
+        
+        input[type="text"], input[type="email"], input[type="tel"], textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border 0.3s;
+        }
+        input:focus, textarea:focus { border-color: var(--primary-color); outline: none; }
+        textarea { resize: vertical; height: 70px; }
+
+        /* Botones del editor */
+        .btn { border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.2s; font-size: 14px; }
+        .btn-add { background: #e3f2fd; color: #1565c0; margin-top: 5px; }
+        .btn-add:hover { background: #bbdefb; }
+        .btn-remove { background: #ffebee; color: #c62828; width: auto; font-size: 12px; padding: 5px 10px; float: right; margin-bottom: 5px; }
+        
+        .btn-print { 
+            background: #27ae60; color: white; margin-top: 30px; padding: 15px; font-size: 16px; 
+            position: sticky; bottom: 0; box-shadow: 0 -5px 10px rgba(255,255,255,0.9);
+        }
+        .btn-print:hover { background: #219150; }
+
+        /* Contenedores de items dinámicos (trabajos/educación) */
+        .dynamic-item { background: #f8f9fa; border: 1px solid #eee; padding: 10px; border-radius: 5px; margin-bottom: 10px; }
+
+        /* Selector de color */
+        input[type="color"] { width: 100%; height: 40px; cursor: pointer; border: none; padding: 0; }
+
+        /* --- COLUMNA DERECHA: VISTA PREVIA --- */
+        .preview-panel {
+            flex: 1;
+            background: #525659;
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* --- HOJA A4 --- */
+        #cv-document {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            display: flex;
+            /* Flex para dividir sidebar y main */
+        }
+
+        /* --- DISEÑO INTERNO DEL CV --- */
+        
+        /* Lateral del CV (Color) */
+        .cv-sidebar {
+            width: 35%;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        /* Foto */
+        .cv-photo-container {
+            width: 150px; height: 150px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            margin-bottom: 20px;
+            overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            border: 4px solid white;
+        }
+        .cv-photo-container img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        .cv-photo-icon { font-size: 60px; color: rgba(255,255,255,0.5); }
+
+        /* Contacto en CV */
+        .cv-contact-box { width: 100%; text-align: left; margin-top: 30px; }
+        .cv-sidebar-title { 
+            text-transform: uppercase; font-size: 16px; font-weight: bold; 
+            border-bottom: 1px solid rgba(255,255,255,0.3); 
+            padding-bottom: 5px; margin-bottom: 15px; letter-spacing: 1px;
+        }
+        .cv-contact-item { 
+            display: flex; align-items: center; gap: 10px; 
+            margin-bottom: 12px; font-size: 13px; word-break: break-all;
+        }
+        .cv-contact-item i { width: 20px; text-align: center; }
+
+        /* Habilidades (Tags) */
+        .cv-skills-box { width: 100%; text-align: left; margin-top: 30px; }
+        .skill-tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 8px; border-radius: 4px;
+            font-size: 12px; margin: 0 5px 5px 0;
+        }
+
+        /* Cuerpo Principal del CV (Blanco) */
+        .cv-main {
+            width: 65%;
+            padding: 40px 30px;
+            color: #333;
+        }
+
+        .cv-name { font-size: 38px; font-weight: 800; text-transform: uppercase; margin: 0; color: var(--primary-color); line-height: 1; }
+        .cv-title { font-size: 20px; color: #666; margin-top: 5px; margin-bottom: 30px; font-weight: 400; text-transform: uppercase; letter-spacing: 2px;}
+
+        .cv-section-title {
+            font-size: 18px; font-weight: bold; text-transform: uppercase;
+            color: var(--primary-color);
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px; margin-bottom: 20px; margin-top: 30px;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .cv-profile-text { font-size: 14px; line-height: 1.6; color: #444; text-align: justify; }
+
+        /* Items de experiencia/educación */
+        .cv-item { margin-bottom: 20px; }
+        .cv-item-head { display: flex; justify-content: space-between; align-items: baseline; }
+        .cv-item-title { font-weight: bold; font-size: 16px; color: #222; }
+        .cv-item-sub { font-weight: 600; font-size: 14px; color: var(--primary-color); }
+        .cv-item-date { font-size: 12px; color: #888; font-style: italic; }
+        .cv-item-desc { font-size: 13px; margin-top: 5px; color: #555; white-space: pre-line; line-height: 1.4; }
+
+        /* --- MODO IMPRESIÓN (PDF) --- */
+        @media print {
+            body { display: block; background: white; height: auto; overflow: visible; }
+            .editor-panel { display: none; } /* Ocultar editor */
+            .preview-panel { display: block; padding: 0; background: white; width: 100%; }
+            #cv-document { 
+                width: 100%; box-shadow: none; margin: 0; min-height: 100vh;
+                /* Forzar impresión de colores de fondo (importante para la barra lateral) */
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. PANEL DE EDICIÓN (IZQUIERDA) -->
+    <div class="editor-panel">
+        <h2><i class="fa-solid fa-file-pen"></i> Constructor CV</h2>
+        
+        <div class="form-group">
+            <label>Color del Tema</label>
+            <input type="color" id="colorPicker" value="#2c3e50" oninput="updateColor()">
+        </div>
+
+        <div class="form-group">
+            <label>Foto de Perfil</label>
+            <input type="file" id="photoInput" accept="image/*" onchange="loadPhoto()">
+        </div>
+
+        <div class="section-title">Datos Personales</div>
+        <div class="form-group"><input type="text" id="inputName" placeholder="Nombre Completo" oninput="updateCV()"></div>
+        <div class="form-group"><input type="text" id="inputJob" placeholder="Título Profesional (ej. Contador)" oninput="updateCV()"></div>
+        <div class="form-group"><input type="email" id="inputEmail" placeholder="Email" oninput="updateCV()"></div>
+        <div class="form-group"><input type="tel" id="inputPhone" placeholder="Teléfono" oninput="updateCV()"></div>
+        <div class="form-group"><input type="text" id="inputLocation" placeholder="Ubicación (Ciudad, País)" oninput="updateCV()"></div>
+        <div class="form-group"><input type="text" id="inputWeb" placeholder="LinkedIn / Sitio Web" oninput="updateCV()"></div>
+
+        <div class="section-title">Perfil</div>
+        <div class="form-group"><textarea id="inputProfile" placeholder="Resumen profesional..." oninput="updateCV()"></textarea></div>
+
+        <div class="section-title">Habilidades</div>
+        <div class="form-group"><textarea id="inputSkills" placeholder="Separa con comas: Liderazgo, Excel, Inglés..." oninput="updateCV()"></textarea></div>
+
+        <div class="section-title">Experiencia Laboral</div>
+        <div id="experienceList"></div>
+        <button class="btn btn-add" onclick="addItem('experience')">+ Agregar Trabajo</button>
+
+        <div class="section-title">Educación</div>
+        <div id="educationList"></div>
+        <button class="btn btn-add" onclick="addItem('education')">+ Agregar Educación</button>
+
+        <button class="btn btn-print" onclick="window.print()"><i class="fa-solid fa-download"></i> Descargar PDF</button>
+        <br><br>
+    </div>
+
+    <!-- 2. VISTA PREVIA (DERECHA) -->
+    <div class="preview-panel">
+        <div id="cv-document">
+            
+            <!-- Sidebar del CV -->
+            <aside class="cv-sidebar">
+                <div class="cv-photo-container">
+                    <i class="fa-solid fa-user cv-photo-icon" id="photoIcon"></i>
+                    <img id="cvPhoto" src="" alt="Foto">
+                </div>
+
+                <div class="cv-contact-box">
+                    <div class="cv-sidebar-title">Contacto</div>
+                    <div class="cv-contact-item" id="viewPhoneDiv" style="display:none"><i class="fa-solid fa-phone"></i> <span id="viewPhone"></span></div>
+                    <div class="cv-contact-item" id="viewEmailDiv" style="display:none"><i class="fa-solid fa-envelope"></i> <span id="viewEmail"></span></div>
+                    <div class="cv-contact-item" id="viewLocationDiv" style="display:none"><i class="fa-solid fa-location-dot"></i> <span id="viewLocation"></span></div>
+                    <div class="cv-contact-item" id="viewWebDiv" style="display:none"><i class="fa-solid fa-link"></i> <span id="viewWeb"></span></div>
+                </div>
+
+                <div class="cv-skills-box">
+                    <div class="cv-sidebar-title">Habilidades</div>
+                    <div id="viewSkills"></div>
+                </div>
+            </aside>
+
+            <!-- Contenido Principal del CV -->
+            <main class="cv-main">
+                <h1 class="cv-name" id="viewName">TU NOMBRE</h1>
+                <div class="cv-title" id="viewJob">TU TÍTULO PROFESIONAL</div>
+
+                <div class="cv-section-title"><i class="fa-solid fa-user-tie"></i> Perfil</div>
+                <div class="cv-profile-text" id="viewProfile">Escribe una breve descripción sobre tu perfil profesional...</div>
+
+                <div class="cv-section-title"><i class="fa-solid fa-briefcase"></i> Experiencia</div>
+                <div id="viewExperience"></div>
+
+                <div class="cv-section-title"><i class="fa-solid fa-graduation-cap"></i> Educación</div>
+                <div id="viewEducation"></div>
+            </main>
+
+        </div>
+    </div>
+
+    <!-- 3. LÓGICA JAVASCRIPT -->
+    <script>
+        // Contadores para IDs únicos
+        let expCount = 0;
+        let eduCount = 0;
+
+        // Inicializar
+        window.onload = function() {
+            addItem('experience');
+            addItem('education');
+            updateCV(); // Cargar datos iniciales
+        };
+
+        // Función Principal: Actualizar Textos Simples
+        function updateCV() {
+            // Textos básicos
+            document.getElementById('viewName').innerText = document.getElementById('inputName').value || "TU NOMBRE";
+            document.getElementById('viewJob').innerText = document.getElementById('inputJob').value || "TU TÍTULO";
+            document.getElementById('viewProfile').innerText = document.getElementById('inputProfile').value || "Descripción del perfil...";
+
+            // Contacto (Mostrar/Ocultar iconos si está vacío)
+            updateContact('inputPhone', 'viewPhone', 'viewPhoneDiv');
+            updateContact('inputEmail', 'viewEmail', 'viewEmailDiv');
+            updateContact('inputLocation', 'viewLocation', 'viewLocationDiv');
+            updateContact('inputWeb', 'viewWeb', 'viewWebDiv');
+
+            // Habilidades (Tags)
+            const skillsVal = document.getElementById('inputSkills').value;
+            const skillsContainer = document.getElementById('viewSkills');
+            skillsContainer.innerHTML = '';
+            if(skillsVal) {
+                skillsVal.split(',').forEach(skill => {
+                    if(skill.trim()) {
+                        const tag = document.createElement('span');
+                        tag.className = 'skill-tag';
+                        tag.innerText = skill.trim();
+                        skillsContainer.appendChild(tag);
+                    }
+                });
+            }
+
+            // Actualizar listas dinámicas
+            renderList('experience');
+            renderList('education');
+        }
+
+        // Helper para contacto
+        function updateContact(inputId, viewId, divId) {
+            const val = document.getElementById(inputId).value;
+            if(val) {
+                document.getElementById(viewId).innerText = val;
+                document.getElementById(divId).style.display = 'flex';
+            } else {
+                document.getElementById(divId).style.display = 'none';
+            }
+        }
+
+        // Cambiar Color
+        function updateColor() {
+            const color = document.getElementById('colorPicker').value;
+            document.documentElement.style.setProperty('--primary-color', color);
+        }
+
+        // Cargar Foto
+        function loadPhoto() {
+            const input = document.getElementById('photoInput');
+            const img = document.getElementById('cvPhoto');
+            const icon = document.getElementById('photoIcon');
+            
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                    icon.style.display = 'none';
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // --- GESTIÓN DE LISTAS DINÁMICAS (EXPERIENCIA / EDUCACIÓN) ---
+
+        function addItem(type) {
+            const container = document.getElementById(type === 'experience' ? 'experienceList' : 'educationList');
+            const id = type === 'experience' ? ++expCount : ++eduCount;
+            const div = document.createElement('div');
+            div.className = 'dynamic-item';
+            div.id = `${type}-${id}`;
+
+            const placeholders = type === 'experience' 
+                ? ['Cargo / Puesto', 'Empresa', 'Fecha (ej. 2021-2023)', 'Descripción de responsabilidades...'] 
+                : ['Título / Grado', 'Institución / Universidad', 'Año de graduación', 'Logros o detalles...'];
+
+            div.innerHTML = `
+                <button class="btn-remove" onclick="removeItem('${type}-${id}')">Eliminar</button>
+                <div class="form-group">
+                    <input type="text" class="${type}-title" placeholder="${placeholders[0]}" oninput="updateCV()">
+                </div>
+                <div class="form-group">
+                    <input type="text" class="${type}-sub" placeholder="${placeholders[1]}" oninput="updateCV()">
+                </div>
+                <div class="form-group">
+                    <input type="text" class="${type}-date" placeholder="${placeholders[2]}" oninput="updateCV()">
+                </div>
+                <div class="form-group">
+                    <textarea class="${type}-desc" placeholder="${placeholders[3]}" oninput="updateCV()" style="height:50px"></textarea>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeItem(id) {
+            document.getElementById(id).remove();
+            updateCV();
+        }
+
+        function renderList(type) {
+            const container = document.getElementById(type === 'experience' ? 'experienceList' : 'educationList');
+            const viewContainer = document.getElementById(type === 'experience' ? 'viewExperience' : 'viewEducation');
+            
+            // Limpiar vista previa
+            viewContainer.innerHTML = '';
+
+            // Obtener todos los items del editor
+            const items = container.getElementsByClassName('dynamic-item');
+
+            for (let item of items) {
+                const title = item.querySelector(`.${type}-title`).value;
+                const sub = item.querySelector(`.${type}-sub`).value;
+                const date = item.querySelector(`.${type}-date`).value;
+                const desc = item.querySelector(`.${type}-desc`).value;
+
+                if(title || sub) {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'cv-item';
+                    itemDiv.innerHTML = `
+                        <div class="cv-item-head">
+                            <span class="cv-item-title">${title}</span>
+                            <span class="cv-item-date">${date}</span>
+                        </div>
+                        <div class="cv-item-sub">${sub}</div>
+                        <div class="cv-item-desc">${desc}</div>
+                    `;
+                    viewContainer.appendChild(itemDiv);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
